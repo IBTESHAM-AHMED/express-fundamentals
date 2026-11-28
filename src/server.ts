@@ -1,7 +1,40 @@
+import console from "console";
+import e from "express";
 import express, { type Application, type Request, type Response } from "express"
-
+import { Pool } from 'pg';
 const app: Application = express()
-const port = 3000
+const port = 5000
+
+const pool = new Pool({
+  connectionString:
+    "postgresql://neondb_owner:npg_F5MBuXrm9QGR@ep-spring-truth-bid5rabb.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=false&channel_binding=require"
+})
+// console.log(pool);
+
+const initDB = async () => {
+  try {
+    await pool.query(
+      `CREATE TABLE IF NOT EXISTS users(
+      id SERIAL PRIMARY KEY,
+      name VARCHAR(255),
+      email VARCHAR(255) UNIQUE NOT NULL,
+      password VARCHAR (255) NOT NULL,
+      age INT,
+      is_Active BOOLEAN DEFAULT true,
+      created_at TIMESTAMP DEFAULT NOW(),
+      updated_at TIMESTAMP DEFAULT NOW()
+      )`
+    )
+    console.log("Database Connected!")
+  } catch (error) {
+    console.log(error)
+  }
+}
+initDB();
+app.use(express.json());
+app.use(express.text());
+app.use(express.urlencoded({ extended: true }));
+
 
 app.get('/', (req: Request, res: Response) => {
   // res.send('This is Root Route!')
@@ -11,19 +44,33 @@ app.get('/', (req: Request, res: Response) => {
     author: "Ibtesham"
   })
 })
-app.use(express.json());
-app.use(express.text());
-app.use(express.urlencoded({extended:true}));
 
-app.post("/", async (req: Request, res: Response) => {
-  // console.log(req.body);
-  const {name, age,password} = req.body;
-  console.log(password);
-   res.status(200).json({
+app.post("/api/v1/users", async (req: Request, res: Response) => {
+  try {
+    // console.log(req.body);
+  const { name, email, password, age } = req.body;
+  // console.log(password);
+  const result = await pool.query(`
+    INSERT INTO users(name, email, password, age)
+    VALUES ($1,$2,$3,$4)
+    RETURNING *
+    `,
+    [name,email,password,age]
+  );
+  // console.log(result);
+
+  res.status(201).json({
     success: true,
-    message: "this is a test API!!! ",
-    data: {name,age},
-  })
+    message: "User Created!! ",
+    data: result.rows[0],
+  });
+  } catch (error: any) {
+    res.status(500).json({
+    success: false,
+    message: error?.message,
+    data: error,
+  });
+  }
 
 });
 app.listen(port, () => {
