@@ -137,8 +137,8 @@ app.put("/api/v1/users/:id", async (req: Request, res: Response) => {
       is_Active=COALESCE($4,is_Active),
       updated_at=NOW()
       WHERE id=$5 RETURNING *
-      `, 
-      [name ?? null, password ?? null, age ?? null, is_Active ?? null,id],
+      `,
+      [name ?? null, password ?? null, age ?? null, is_Active ?? null, id],
     );
 
     console.log(result);
@@ -158,26 +158,36 @@ app.put("/api/v1/users/:id", async (req: Request, res: Response) => {
 
 });
 
-app.delete("/api/v1/users/:id",async(req: Request, res: Response)=>{
-try {
-  const {id}=req.params;
-  const result=await pool.query(`
+app.delete("/api/v1/users/:id", async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const result = await pool.query(`
     DELETE FROM users WHERE id=$1
     
-    `,[id]);
+    `, [id]);
+
+    // console.log(result); //? shows  rowCount: 0, meaning deleted nothing
+    if (result.rowCount === 0) {
+      res.status(404).json(
+        {
+          success: false,
+          message: "User not Found"
+        });
+    }
 
     res.status(200).json({
       success: true,
       message: "User Deleted successfully!",
-      data: result.rows[0],
+      // data: result.rows[0], no need cz deleted
     });
-} catch (error:any) {
-  res.status(500).json(
-    {success: false,
-      message: error?.message,
-      error: error,
-    });
-}
+  } catch (error: any) {
+    res.status(500).json(
+      {
+        success: false,
+        message: error?.message,
+        error: error,
+      });
+  }
 
 })
 
