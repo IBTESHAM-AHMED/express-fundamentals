@@ -1,6 +1,7 @@
 import console from "console";
 import e from "express";
 import express, { type Application, type Request, type Response } from "express"
+import type { IncomingMessage } from "http";
 import { Pool } from 'pg';
 const app: Application = express()
 const port = 5000
@@ -48,31 +49,85 @@ app.get('/', (req: Request, res: Response) => {
 app.post("/api/v1/users", async (req: Request, res: Response) => {
   try {
     // console.log(req.body);
-  const { name, email, password, age } = req.body;
-  // console.log(password);
-  const result = await pool.query(`
+    const { name, email, password, age } = req.body;
+    // console.log(password);
+    const result = await pool.query(`
     INSERT INTO users(name, email, password, age)
     VALUES ($1,$2,$3,$4)
     RETURNING *
     `,
-    [name,email,password,age]
-  );
-  // console.log(result);
+      [name, email, password, age]
+    );
+    // console.log(result);
 
-  res.status(201).json({
-    success: true,
-    message: "User Created!! ",
-    data: result.rows[0],
-  });
+    res.status(201).json({
+      success: true,
+      message: "User Created!! ",
+      data: result.rows[0],
+    });
   } catch (error: any) {
     res.status(500).json({
-    success: false,
-    message: error?.message,
-    error: error,
-  });
+      success: false,
+      message: error?.message,
+      error: error,
+    });
   }
 
 });
+
+app.get("/api/v1/users", async (req: Request, res: Response) => {
+  try {
+    const result = await pool.query(`
+    SELECT * FROM users
+    `);
+    res.status(200).json({
+      success: true,
+      message: "Users retrieved successfully!!",
+      data: result.rows
+    })
+    console.log(result);
+  } catch (error: any) {
+    res.status(500).json({
+      success: false,
+      message: error?.message,
+      error: error,
+    });
+  }
+});
+app.get("/api/v1/users/:id", async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params; // get id from URL
+
+    const result = await pool.query(`SELECT * FROM users WHERE id=$1;`, //$1 = blank slot
+      [id] //the value for the slot
+    );
+
+    // console.log(result);
+    if (result.rows.length === 0) {
+      throw new Error("User not found!");   // jumps straight to catch
+    }
+    res.status(200).json({
+      success: true,
+      message: "user retrieved successfully!",
+      data: result.rows[0],
+    })
+
+  } catch (error: any) {
+
+    res.status(500).json({
+      success: false,
+      message: error?.message,
+      error: error,
+    });
+  }
+
+})
+
+app.put("/api/v1/users/:id", async (req: Request, res: Response)=>{
+
+  
+})
+
 app.listen(port, () => {
   console.log(`Express server is listening on port ${port}`)
 })
