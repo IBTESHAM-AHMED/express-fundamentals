@@ -1,14 +1,13 @@
-import console from "console";
-import e from "express";
+import  config  from "./config";
 import express, { type Application, type Request, type Response } from "express"
-import type { IncomingMessage } from "http";
 import { Pool } from 'pg';
+
+
 const app: Application = express()
 const port = 5000
 
 const pool = new Pool({
-  connectionString:
-    "postgresql://neondb_owner:npg_F5MBuXrm9QGR@ep-spring-truth-bid5rabb.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=false&channel_binding=require"
+  connectionString:config.connection_String
 })
 // console.log(pool);
 
